@@ -86,3 +86,7 @@ BIG.escort=['moto','Мотоцикл сопровождения',38000,9,.6,0,0,
 // места для любования машиной
 const SCENE=[[0,'Гараж'],[596,'Набережная'],[597,'Горы'],[598,'Ночной город'],[599,'Пустыня'],[600,'Вилла'],[602,'Трек'],[606,'Галерея']];
 const cityPic=l=>538+Object.keys(LAND).indexOf(l)*3+(S.day%6===4?2:S.h<8?1:0),landPic=l=>568+Object.keys(LAND).indexOf(l),foodPic=l=>578+Object.keys(LAND).indexOf(l);
+// виды развлечений и вкусы
+const FCAT={eat:'Поесть',night:'Ночная жизнь',cult:'Культура',act:'Спорт и азарт',rest:'Спокойный отдых',trip:'Приключения'},FT={};
+Object.entries({eat:'cant fast street rest sushi steak wine local beachd',night:'bar kara club party whis beach vip yparty fest hook jazz roof under',cult:'cine conc muse theat show',act:'gym race bill kart bowl foot box golf run',rest:'fish spa mass medi cruise sea',trip:'ski safari park surf dive ball lights'}).forEach(([c,v])=>v.split(' ').forEach(k=>FT[k]=c));
+const LIKE=Object.fromEntries('alina rest cult,kamila cult eat,sofia eat act,mei cult rest,leila cult eat,jess night cult,nan eat rest,vika night eat,anna cult rest,aisha rest eat,klara act trip,hana cult trip,marina act trip,elif night cult,isa cult eat,rach act night'.split(',').map(s=>{const[k,...a]=s.split(' ');return[k,a]}));

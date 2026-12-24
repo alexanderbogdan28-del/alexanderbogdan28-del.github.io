@@ -34,5 +34,6 @@ const Music=(()=>{
  M.wake=()=>{if(awake)return;awake=true;apply();M.ready.then(()=>{if(M.cur>=own.length)apply()})};
  M.toggle=()=>{M.on=!M.on;apply()};M.vol=v=>{M.v=v;apply()};M.pick=i=>{M.cur=i;M.on=true;st=0;next=0;apply()};
  document.addEventListener('visibilitychange',()=>{if(!awake)return;if(document.hidden){clearInterval(tm);C?.suspend?.();if(au)au.pause()}else if(M.on)apply()});
+ M.duck=on=>{if(out&&C)out.gain.setTargetAtTime(on?M.v*.15:M.on&&awake&&M.cur<own.length?M.v*.9:0,C.currentTime,.15);if(au)au.volume=on?M.v*.15:M.v};
  return M;
 })();
