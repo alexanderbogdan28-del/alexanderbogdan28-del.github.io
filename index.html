@@ -1,0 +1,60 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#10141a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>С нуля до миллиарда</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Телефонная экономическая игра: симулятор предпринимателя на русском. Игрок начинает в съёмной комнате с 12 000 рублей, работает, учится, перепродаёт вещи и машины, берёт кредиты, покупает акции, жильё, бизнес и самолёты в десяти странах. Тёмный интерфейс с фотографиями машин и домов.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#10141a;--card:#1a212b;--b:#29323f;--ink:#f2f4f7;--mut:#adb7c5;--ok:#8edbb1;--bad:#ff9a8c}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:500 16px/1.45 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.lock{overflow:hidden}
+.wrap,#body{max-width:620px;margin:auto}
+#bar{position:sticky;top:0;z-index:5;background:var(--bg);margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
+#bar div{max-width:620px;margin:auto;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+#money{font-weight:800;font-size:19px}#info{font-size:13px;color:var(--mut)}
+.pad{padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
+h1{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px}h2{font-size:20px;font-weight:800;margin:18px 0 2px}h3{font-size:16px;font-weight:800;margin:12px 0 0}p{margin:0}
+.hero{position:relative;height:230px;overflow:hidden;margin-bottom:16px}.hero img{width:100%;height:100%;object-fit:cover;display:block}.hero div{position:absolute;inset:auto 0 0;padding:70px 16px 14px;background:linear-gradient(transparent,#10141af2)}.hero h1{margin:0}.hero p{font-size:14px;color:#dfe4ea}
+button{font:700 15px/1.25 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--b);border:0;border-radius:13px;min-height:48px;padding:10px 12px;cursor:pointer;width:100%;touch-action:manipulation}
+button small{display:block;font-weight:500;font-size:13px;opacity:.82;margin-top:2px}
+button:active{filter:brightness(1.2)}button:focus-visible,[data-a]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.main{background:var(--ink);color:#10141a}button.main.alt{background:#c5ced9}button.on{box-shadow:inset 0 0 0 2px var(--ink)}button.ghost{background:none;box-shadow:inset 0 0 0 1.5px #475366;margin-top:8px}button.danger{background:#c23a2c}button:disabled{opacity:.42;cursor:default}
+.grid2,.grid3{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid3 button{padding-inline:6px;font-size:14px}
+.tabs,.scroll{display:flex;gap:8px;overflow-x:auto;padding:3px 0;scrollbar-width:none}.tabs button,.scroll button{width:auto;flex:none;min-height:44px;padding:8px 14px}.tabs .on{background:var(--ink);color:#10141a}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px 12px;margin:0}.kv dt{font-size:13px;color:var(--mut)}.kv dd{margin:0;font-weight:800;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.mut{color:var(--mut);font-size:14px}em{font-style:normal}.lead{font-size:18px}
+.track{height:8px;border-radius:4px;background:var(--b)}.track b{display:block;height:100%;border-radius:4px;background:var(--ok)}
+.goal{display:flex;justify-content:space-between;gap:10px;text-align:left;background:#1d3a30}.goal b{white-space:nowrap}
+.note{background:var(--card);border-radius:14px;padding:14px;font-size:15px}.note.bad{background:#43211d;color:#ffd5ce}
+.card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}.card p{font-size:14px;color:var(--mut)}.card p.ok{color:var(--ok)}.card p.bad{color:var(--bad)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px}.line strong,.rowc strong{white-space:nowrap}.gr{flex:1}
+.rowc{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 14px 10px 10px;cursor:pointer;min-height:64px}.rowc>div:not(.two):not(.r){flex:1}.rowc span{display:block;font-size:13px;color:var(--mut)}.rowc>img{width:62px;height:54px;object-fit:cover;border-radius:10px}.rowc b{font-size:15px}.r{text-align:right;font-size:14px}.r em{font-size:13px;display:block}
+.two{display:grid;gap:6px;flex:none}.two button{min-height:44px;padding:4px 12px;font-size:14px}
+.ic{flex:none;display:block}.spark{flex:none}
+.pic{background:var(--card);border-radius:18px;overflow:hidden;cursor:pointer;padding-bottom:12px}.pic>img{width:100%;height:180px;object-fit:cover;display:block;margin-bottom:10px}.pic .line,.pic>span{padding:0 14px}.pic>span{font-size:14px;color:var(--mut);display:block}
+canvas.car{display:block;width:100%;aspect-ratio:1/.48;background:radial-gradient(ellipse 60% 70% at 50% 45%,#5a6574,#2b333f 60%,#1a212b);margin-bottom:10px;padding:0 4%}canvas.worn{filter:brightness(.82) sepia(.28) contrast(.94)}
+#body canvas.car,.big{border-radius:16px}.big{width:100%;aspect-ratio:3/2;object-fit:cover;display:block}
+.shape{width:100%;height:150px;background:radial-gradient(ellipse at 50% 50%,#465262,#1f2732);border-radius:16px;padding:14px;display:block}
+.mb{display:grid;grid-template-columns:112px 1fr 26px;gap:10px;align-items:center;font-size:14px}.mb i{height:8px;border-radius:4px;background:var(--b);overflow:hidden}.mb i b{display:block;height:100%}.mb span:last-child{text-align:right}
+.fix{display:flex;gap:10px;align-items:center}.fix .mb{flex:1;grid-template-columns:86px 1fr 26px}.fix button{width:auto;min-height:44px;font-size:13px;flex:none}
+.sw{display:flex;flex-wrap:wrap;gap:10px;padding:4px}.sw button{width:44px;height:44px;min-height:0;border-radius:50%;padding:0;box-shadow:0 0 0 2px var(--b)}.sw .on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px #fff}
+.log{list-style:none;margin:0;padding:0}.log li{padding:10px 0;border-bottom:1px solid var(--b);font-size:15px}.log li span{float:right;font-size:13px;color:var(--mut);margin-left:10px}.log .up{color:var(--ok)}.log .bad{color:var(--bad)}.log .news{color:#ffd98a}
+.empty{background:var(--card);border-radius:16px;padding:22px 16px;text-align:center;display:grid;gap:12px;color:var(--mut)}
+label{display:grid;gap:6px;font-size:14px;color:var(--mut)}input,select{font:700 16px Manrope,system-ui,sans-serif;color:var(--ink);background:var(--b);border:0;border-radius:12px;min-height:48px;padding:0 14px;width:100%}
+.chart .spark{width:100%;height:120px}
+.map{overflow-x:auto;margin:6px 0 14px;scrollbar-width:none}.map>div{position:relative;width:760px;aspect-ratio:780/470;margin:auto}.map img{width:100%;height:100%}
+.pin{position:absolute;width:auto;min-height:44px;background:none;transform:translate(-50%,-14px);padding:0 4px;font-size:12px;display:grid;justify-items:center;align-content:start;gap:3px}.pin i{width:14px;height:14px;border-radius:50%;background:#94a1b3;margin-top:7px}.pin.mine i{background:#f0c052}.pin.here i{background:#fff;box-shadow:0 0 0 5px #3d7bff}
+nav{position:fixed;inset:auto 0 0;z-index:6;background:#151b23;border-top:1px solid var(--b);padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}nav div{max-width:620px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}nav button{background:none;color:var(--mut);padding:4px;font-size:14px}nav .on{background:var(--b);color:#fff;box-shadow:none}
+#sheet{position:fixed;inset:0;z-index:8;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}#sheet>button{align-self:flex-end;width:auto;margin:10px 16px 6px;padding-inline:18px;flex:none}
+#body{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;padding:4px 16px calc(40px + env(safe-area-inset-bottom,0px))}#body>*+*{margin-top:14px}
+#toast{position:fixed;z-index:9;left:16px;right:16px;top:calc(62px + env(safe-area-inset-top,0px));max-width:480px;margin:auto;background:#fff;color:#10141a;border-radius:13px;padding:13px 16px;font-weight:700;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+<header id="bar"><div><span id="money"></span><span id="info"></span></div></header>
+<main id="view" class="wrap"></main>
+<nav aria-label="Разделы"><div><button data-a="tab|day">День</button><button data-a="tab|market">Рынок</button><button data-a="tab|own">Моё</button><button data-a="tab|bank">Банк</button><button data-a="tab|world">Мир</button></div></nav>
+<div id="sheet" role="dialog" aria-modal="true" hidden><button data-a="close">Закрыть</button><div id="body"></div></div>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="core.js"></script>
+<script src="ui.js"></script>
+</body></html>
