@@ -4,7 +4,7 @@ let S=null,uid=()=>S.n++;
 const round=x=>{const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(Math.abs(x)||1))-2));return Math.round(x/p)*p};
 function fmt(x,c='RUB'){
  const a=Math.abs(x),s=x<0&&Math.round(a)?'−':'',d=(v,n)=>v.toFixed(n).replace('.',',');
- return s+(a>=1e12?d(a/1e12,2)+' трлн':a>=1e9?d(a/1e9,2)+' млрд':a>=1e7?d(a/1e6,1)+' млн':a<100&&a%1?d(a,2):String(Math.round(a)).replace(/\B(?=(\d{3})+(?!\d))/g,' '))+' '+CUR[c][0];
+ return s+(a>=1e15?d(a/1e15,2)+' квдрлн':a>=1e12?d(a/1e12,2)+' трлн':a>=1e9?d(a/1e9,2)+' млрд':a>=1e7?d(a/1e6,1)+' млн':a<100&&a%1?d(a,2):String(Math.round(a)).replace(/\B(?=(\d{3})+(?!\d))/g,' '))+' '+CUR[c][0];
 }
 const num=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
 // ---------- страны и деньги ----------
@@ -35,8 +35,8 @@ function send(from,bank,x){ // из страны from (все счета вме�
 const lvl=x=>Math.min(10,Math.floor(Math.sqrt(x/12)));
 function xp(k,x){const o=S.sk[k];S.xp[k]+=x;S.sk[k]=lvl(S.xp[k]);if(S.sk[k]>o)log(SK[k]+': уровень '+S.sk[k],'up')}
 const major=m=>S.dip.some(d=>d.j===m);
-function meet(place,p=.14){const c=Object.keys(PPL).filter(k=>!S.ppl[k]&&PPL[k][2].split(' ').includes(place));if(c.length&&R()<p){const k=pick(c);S.ppl[k]={r:35,cd:0};log('Новое знакомство: '+PPL[k][0]+', '+PPL[k][1],'up');return PPL[k][0]}}
-const mood=x=>S.m=cl(S.m+x,0,100),health=x=>S.hl=cl(S.hl+x,0,100);
+function meet(place,p=.14){const c=Object.keys(PPL).filter(k=>!S.ppl[k]&&PPL[k][2].split(' ').includes(place));if(c.length&&R()<p){const k=pick(c);S.ppl[k]={r:35,cd:0,last:S.day};log('Новое знакомство: '+PPL[k][0]+', '+PPL[k][1],'up');return PPL[k][0]}}
+const mood=x=>S.m=cl(S.m+x,Math.min(S.m,moodLow()),100),health=x=>S.hl=cl(S.hl+x,0,100);
 const wives=()=>Object.keys(S.lov).filter(k=>S.lov[k].st==='wife'),lovers=()=>Object.keys(S.lov).filter(k=>S.lov[k].st==='date'),perk=p=>wives().some(k=>LOVE[k][5]===p&&S.lov[k].r>40);
 // ---------- машины ----------
 const PARTS={eng:['Двигатель',.16],gear:['Коробка',.12],susp:['Подвеска',.07],body:['Кузов',.09]};
@@ -63,12 +63,15 @@ const living=()=>{const h=S.home[S.loc];if(!h)return null;return h.own?S.homes.f
 const comfort=()=>{const h=living();return h?HOME[h.t][5]+(h.fit||[]).reduce((s,i)=>s+FIT[i][2],0)+(h.eq||[]).reduce((s,i)=>s+EQ[i][2]*.6,0)+(hasS('butl')?1.5:0):S.life>2?6:S.life>1?3:0};
 // ---------- бизнес ----------
 const bizCost=(t,l)=>round(BIZ[t][1]*LAND[l][7]/S.fx[cu(l)]*(major('eng')?.9:1));
-function bizBase(b){const same=S.biz.filter(x=>x.l===b.l&&x.t===b.t&&!x.wait).indexOf(b),all=S.biz.filter(x=>x.l===b.l&&!x.wait).indexOf(b);return BIZ[b.t][2]*LAND[b.l][7]*Math.pow(1.5,b.v-1)/(1+.5*Math.max(0,same))/(1+.08*Math.max(0,all))*(major('it')?1.1:1)*(b.it?1.08:1)*(perk('biz')?1.07:1)*(1-(b.inv||0))/S.fx[cu(b.l)]}
+const bq=b=>Math.pow(b.q||1,.92); // сколько точек, с небольшой скидкой за тесноту
+function bizBase(b){const all=S.biz.filter(x=>x.l===b.l&&!x.wait).indexOf(b);return BIZ[b.t][2]*LAND[b.l][7]*Math.pow(1.5,b.v-1)*bq(b)/(1+.08*Math.max(0,all))*(major('it')?1.1:1)*(b.it?1.08:1)*(perk('biz')?1.07:1)*(1-(b.inv||0))/S.fx[cu(b.l)]}
 const bizDay=b=>b.wait>0?0:bizBase(b)*(b.d-.7)/.3*(b.man&&b.d>.7?.9:1);
 const mine=b=>hasS('mana')||b.l===S.loc&&S.biz.filter(x=>x.l===S.loc&&!x.man&&!x.wait).indexOf(b)<3;
 const bizGoal=b=>b.man?.9+b.mq*.08:mine(b)?.98+S.sk.lead*.012:.6;
-const bizUp=b=>round(bizCost(b.t,b.l)*.75*Math.pow(1.85,b.v-1));
-const bizVal=b=>round(bizCost(b.t,b.l)*(b.wait?.7:.8)*(b.v===1?1:(Math.pow(1.85,b.v-1)-1)/.85*.75+1)*cl(b.d,.35,1.15))-(b.debt||0);
+const bizUp=b=>round(bizCost(b.t,b.l)*.75*Math.pow(1.85,b.v-1)*bq(b)),bizOne=b=>round(bizCost(b.t,b.l)*(b.v===1?1:(Math.pow(1.85,b.v-1)-1)/.85*.75+1));
+// одинаковые точки в одной стране живут в одной карточке
+function bizMerge(){const o=[];for(const b of S.biz){const a=o.find(x=>x.l===b.l&&x.t===b.t);if(!a){b.q??=1;o.push(b);continue}(a.mr??=[a.v]).push(b.v);a.sum=(a.sum??Math.pow(1.5,a.v-1)*bq(a))+Math.pow(1.5,b.v-1);a.q+=b.q||1;a.wait=a.wait&&b.wait;a.man=a.man||b.man;a.mq=Math.max(a.mq,b.mq);a.debt=(a.debt||0)+(b.debt||0);a.d=Math.max(a.d,b.d)}for(const a of o)if(a.mr){a.v=Math.round(a.mr.reduce((x,y)=>x+y,0)/a.mr.length);while(Math.pow(1.5,a.v-1)*bq(a)<a.sum&&a.v<12)a.v++;delete a.mr;delete a.sum}S.biz=o}
+const bizVal=b=>round(bizCost(b.t,b.l)*(b.wait?.7:.8)*(b.v===1?1:(Math.pow(1.85,b.v-1)-1)/.85*.75+1)*bq(b)*cl(b.d,.35,1.15))-(b.debt||0);
 // ---------- биржа ----------
 const T=k=>STOCK[k][3]*1e9,cap=k=>S.st[k].p*T(k),sL=k=>STOCK[k][1],own=k=>S.sh[k]?S.sh[k].q/T(k):0;
 const buyCost=(k,q)=>{const f=q/T(k);return S.st[k].p*q*(1+.4*Math.sqrt(f))*(own(k)+f>.9?1.25:1)*1.003},sellGet=(k,q)=>S.st[k].p*q*(1-.4*Math.sqrt(q/T(k)))*.997;
@@ -93,23 +96,23 @@ function seize(l){
  else{const c=carsIn(l.l).sort((a,b)=>carVal(b)-carVal(a))[0];if(c){S.cars=S.cars.filter(x=>x!==c);log('Коллекторы забрали '+CAR[c.m][0]+' за долг: '+l.name,'bad',l.l)}else{S.debt+=toR(l.left,l.l)*.6;log('Долг «'+l.name+'» продан коллекторам','bad',l.l)}}
  S.loans=S.loans.filter(x=>x!==l);S.rate=Math.max(300,S.rate-110);mood(-15);
 }
-function bankrupt(){Object.assign(S,{loans:[],cars:[],goods:[],homes:[],biz:[],big:[],lux:[],sh:{},won:{},list:[],dep:[],a:{'c:RU':9000},rate:320,home:{RU:{t:'room'}},late:{},loc:'RU',debt:0,life:0,f:{},news:{},co:[],cw:{},meme:null,tok:null,mine:null,cold:0,seed:0,sec:null,staff:{}});mood(-25);log('Банкротство. Имущество ушло, но навыки, дипломы и связи остались с вами.','bad')}
+function bankrupt(){Object.assign(S,{loans:[],cars:[],goods:[],homes:[],biz:[],big:[],lux:[],sh:{},won:{},list:[],dep:[],a:{'c:RU':9000},rate:320,home:{RU:{t:'room'}},late:{},loc:'RU',debt:0,life:0,f:{},news:{},co:[],cw:{},meme:null,tok:null,mines:[],hub:[],cold:0,seed:0,sec:null,staff:{}});mood(-25);log('Банкротство. Имущество ушло, но навыки, дипломы и связи остались с вами.','bad')}
 // ---------- капитал ----------
 const bigVal=b=>round(BIG[b.m][2]*b.k*S.fx.USD),luxVal=x=>round(LUX[x.i][1]*x.k);
 function worth(l=S.loc,all=1){ // рубли, только эта страна
  let w=toR(funds(l),l);for(const k in S.a)if(k[0]==='w'&&landOf(k)===l)w+=S.a[k]*S.fx[curOf(k)];for(const d of S.dep)if(BANK[d.b][1]===l)w+=toR(d.sum,l);
  for(const c of carsIn(l))w+=carVal(c);for(const g of S.goods)if(g.l===l)w+=goodVal(g);for(const h of S.homes)if(HOME[h.t][1]===l)w+=toR(homeVal(h),l);
  for(const b of S.biz)if(b.l===l)w+=toR(bizVal(b),l);for(const b of S.big)if(b.l===l)w+=bigVal(b);for(const k in S.sh)if(sL(k)===l)w+=toR(S.sh[k].q*S.st[k].p,l);
- for(const c of S.co)if(c.l===l)w+=c.st?c.bal:coPrice(c)*c.own;
- for(const x of S.loans)if(x.l===l)w-=toR(x.left,l);if(l===S.loc){for(const x of S.lux)w+=luxVal(x)*LUX[x.i][4];w-=S.debt}return w;
+ for(const c of S.co)if(c.l===l)w+=c.st?c.bal:coPrice(c)*c.own;for(const m of S.mines)if(m.l===l)w+=m.n*RIG*.4+PLACE[m.t][1]*.6;
+ for(const h of S.hub)if(h.l===l)w+=hubVal(h);for(const x of S.loans)if(x.l===l)w-=toR(x.left,l);if(l===S.loc){w+=secInv();for(const x of S.lux)w+=luxVal(x)*LUX[x.i][4];w-=S.debt}return w;
 }
 const total=()=>Object.keys(LAND).reduce((s,l)=>s+worth(l),0)+cryptoR();
-const has=l=>funds(l)>0||S.biz.some(b=>b.l===l)||S.homes.some(h=>HOME[h.t][1]===l)||carsIn(l).length||S.big.some(b=>b.l===l)||S.co.some(c=>c.l===l)||Object.keys(S.sh).some(k=>sL(k)===l)||S.loans.some(x=>x.l===l);
+const has=l=>funds(l)>0||S.biz.some(b=>b.l===l)||S.homes.some(h=>HOME[h.t][1]===l)||carsIn(l).length||S.big.some(b=>b.l===l)||S.co.some(c=>c.l===l)||S.hub.some(h=>h.l===l)||Object.keys(S.sh).some(k=>sL(k)===l)||S.loans.some(x=>x.l===l);
 const snap=(l,e=1)=>S.f[l]={day:S.day,funds:funds(l)*e,worth:worth(l)*e};
-function status(){let s=S.rep/5+LIFE[S.life][4];for(const c of S.cars)s+=CAR[c.m][3]+KIT[c.kit][2]+(c.disc>=0?1:0);for(const h of S.homes)s+=HOME[h.t][6]+h.fit.reduce((a,i)=>a+FIT[i][3],0)+(h.eq||[]).reduce((a,i)=>a+EQ[i][3],0);for(const b of S.big)s+=BIG[b.m][3];for(const x of S.lux)s+=LUX[x.i][2];for(const d of S.dip)s+=UNI[d.u][3]*3+(d.m?6:0);for(const k in S.won)s+=200;if(S.job)s+=S.job.s*4;if(perk('st'))s+=12;if(hasS('styl'))s+=18;if(S.sec)s+=S.sec.v*5+secCars().length*2;for(const c of S.co)if(!c.st)s+=Math.min(60,Math.max(0,Math.log10(coVal(c)/1e6))*9);return Math.max(0,Math.round(s))}
+function status(){let s=S.rep/5+LIFE[S.life][4];for(const c of S.cars)s+=CAR[c.m][3]+KIT[c.kit][2]+(c.disc>=0?1:0)+(c.br?10:0);for(const h of S.homes)s+=HOME[h.t][6]+h.fit.reduce((a,i)=>a+FIT[i][3],0)+(h.eq||[]).reduce((a,i)=>a+EQ[i][3],0);for(const b of S.big)s+=BIG[b.m][3];for(const x of S.lux)s+=LUX[x.i][2];for(const d of S.dip)s+=UNI[d.u][3]*3+(d.m?6:0);for(const k in S.won)s+=200;if(S.job)s+=S.job.s*4;if(perk('st'))s+=12;if(hasS('styl'))s+=18;s+=secSt();for(const c of S.co)if(!c.st)s+=Math.min(60,Math.max(0,Math.log10(coVal(c)/1e6))*9);return Math.max(0,Math.round(s))}
 // ---------- поездки ----------
 function dist(a,b){const r=Math.PI/180,A=LAND[a],B=LAND[b],h=Math.sin((B[5]-A[5])*r/2)**2+Math.cos(A[5]*r)*Math.cos(B[5]*r)*Math.sin((B[6]-A[6])*r/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h))/10)*10}
-const ticket=(l,c)=>S.won.aira||S.won.thy?0:round((5500+dist(S.loc,l)*4.6)*(c?3.6:1));
+const ticket=(l,c)=>S.won.aira||S.won.thy||S.hub.some(h=>h.t==='air'&&cnt(h)&&(h.l===S.loc||h.l===l))?0:round((5500+dist(S.loc,l)*4.6)*(c?3.6:1));
 function arrive(l,d,fast){snap(S.loc);S.loc=l;S.h=Math.max(0,S.h-Math.ceil((fast?0:3)+d/800));S.trips++;stockUp();meet('travel',.3);S.mv=1}
 function fly(l,how){
  const d=dist(S.loc,l);
@@ -148,11 +151,11 @@ function month(){
   const inc=S.inc[l]||0,tax=(inc<5e5?.13:inc<5e6?.18:inc<5e7?.25:inc<1e9?.33:.4)*inc*(inc<6e4?0:1),f=toR(funds(l),l),w=f>5e11?.022*f:f>5e10?.014*f:f>5e9?.009*f:f>1e8?.004*f:0,t=(tax+w)*(hasS('acco')?.85:1);
   if(t>1){lose(t,l);log('Налоги: −'+P(t,l)+(w?', из них на крупный капитал '+P(w,l):''),'',l)}S.inc1[l]=inc;S.inc[l]=0;
  }
- for(const h of S.homes)if(h.let){const l=HOME[h.t][1],n=h.name||HOME[h.t][0];if(h.let===1){if(R()<.1)log('Жильцы задержали оплату: '+n,'bad',l);else{earn(homeRent(h),l);log('Аренда получена: +'+fmt(homeRent(h),cu(l)),'up',l)}}else{const x=homeRent(h)*rnd(20,215)/100;earn(x,l);h.c=Math.max(20,h.c-rnd(0,4));log('Посуточная аренда: +'+fmt(x,cu(l)),'up',l)}if(R()<.08){h.c=Math.max(15,h.c-rnd(6,18));log('Жильцы что-то сломали: '+n,'bad',l)}}else if(R()<.3&&!hasS('maid'))h.c=Math.max(25,h.c-1);
+ for(const h of S.homes)if(h.let){const l=HOME[h.t][1];earn(homeRent(h),l);log('Аренда получена: +'+fmt(homeRent(h),cu(l))+', '+(h.name||HOME[h.t][0]),'up',l)}else if(R()<.3&&!hasS('maid'))h.c=Math.max(25,h.c-1);
  for(const b of S.big){const M=BIG[b.m],u=M[2]*M[4]/100*S.fx.USD,c=b.ch?M[2]*M[6]/100*rnd(40,135)/100*S.fx.USD*(hasS('capt')?1.2:1):0;b.k=Math.max(.3,b.k-(b.ch?.009:.005));if(c)earn(loc(c,b.l),b.l);if(!payR(u,b.l)){S.debt+=u;log('Не хватило на обслуживание: '+M[1],'bad',b.l)}else log(M[1]+': '+(c?'чартер +'+P(c,b.l)+', ':'')+'обслуживание −'+P(u,b.l),'',b.l)}
  for(const k in S.sh){const l=sL(k);if(S.day%30===0&&STOCK[k][4]&&!S.won[k]){const d=S.sh[k].q*S.st[k].p*STOCK[k][4]/400*(S.plan[k]==='div'?1.6:S.plan[k]==='grow'?.4:1);earn(d,l);if(toR(d,l)>1)log('Дивиденды '+STOCK[k][0]+': +'+fmt(d,cu(l)),'up',l)}}
- for(const k of wives()){const x=S.lov[k],L=LOVE[k],c=round((6000+toR(funds())*.0006)*(.5+L[3]));if(payR(c))x.r=cl(x.r+1,0,100);else{x.r-=12;log(L[0]+' недовольна: денег на семью не хватило','bad')}
-  if(L[5]==='con'&&S.day-x.d>25&&R()<.35){const f=toR(funds())*(x.pre?.08:.4);lose(f);delete S.lov[k];mood(-30);S.big1=['Виктория исчезла','Вместе с ней пропало '+P(f)+' со счетов.'+(x.pre?' Брачный договор спас остальное.':' Брачного договора у вас не было.'),72];log('Виктория сбежала с деньгами: −'+P(f),'bad')}}
+ for(const k of wives()){const x=S.lov[k],L=LOVE[k],c=round((6000+toR(funds())*.0006)*(.5+L[3]));if(x.card)x.r=cl(x.r+1,0,100);else if(payR(c))x.r=cl(x.r+1,0,100);else{x.r-=12;log(L[0]+' недовольна: денег на семью не хватило','bad')}
+  if(L[5]==='con'&&!x.safe&&S.day-x.d>25&&R()<.35){const f=toR(funds())*(x.pre?.08:.4);lose(f);delete S.lov[k];mood(-30);S.big1=['Виктория исчезла','Вместе с ней пропало '+P(f)+' со счетов.'+(x.pre?' Брачный договор спас остальное.':' Брачного договора у вас не было.'),72];log('Виктория сбежала с деньгами: −'+P(f),'bad')}}
  S.hp=Object.fromEntries(Object.keys(LAND).map(l=>[l,cl((S.hp[l]||1)*(1+(R()-.47)*.03),.6,1.7)]));
 }
 function split(k){const x=S.lov[k],f=toR(funds())*(x.pre?.05:.45);lose(f);if(!x.pre){const hs=S.homes.filter(h=>HOME[h.t][1]===S.loc&&!S.loans.some(q=>q.sec&&q.sec[1]===h.u)).sort((a,b)=>homeVal(b)-homeVal(a));if(hs.length>1){dropHome(hs[0].u);S.list=S.list.filter(q=>q.u!==hs[0].u)}}delete S.lov[k];mood(-24);log('Развод: '+LOVE[k][0]+'. Раздел имущества: −'+P(f),'bad');return f}
@@ -164,7 +167,7 @@ function nextDay(auto){
  if(S.debt>0&&funds()>0){const d=lose(Math.min(S.debt,toR(funds())*.5));S.debt-=d;if(S.debt<1)S.debt=0}
  if(!payR(live)){lose(live);S.debt+=live;S.e=Math.max(10,S.e-25);mood(-6);if(S.life){S.life--;log('На прежнюю жизнь денег нет. Уровень: '+LIFE[S.life][0].toLowerCase(),'bad')}}
  S.hab+=(S.life-S.hab)*(S.life>S.hab?.09:.03);
- mood((46-S.m)*.06+L[2]*.45-.2+(c-3)*.18-Math.max(0,S.hab-S.life-.3)*5+Math.min(2,wives().length)*1.6-(wives().length?0:.2)+(S.lux.some(x=>LUX[x.i][7]==='pet')?.8:0)+(S.debt>0?-1.2:0));
+ mood((46-S.m)*.06+L[2]*.45-.2+(c-3)*.18-Math.max(0,S.hab-S.life-.3)*5+Math.min(2,wives().length)*1.6+Math.min(3,Object.keys(S.lov).length*.35)-(wives().length?0:.2)+(S.lux.some(x=>LUX[x.i][7]==='pet')?.8:0)+(S.debt>0?-1.2:0));
  health((S.life===0?-.5:.25)+(major('med')?.25:0)+(perk('hl')?.35:0)-(S.alc>50?1:0));S.alc=Math.max(0,S.alc-1);S.gam=Math.max(0,S.gam-.6);if(perk('en'))S.e=cl(S.e+6,0,100);
  for(const x of S.lux){const u=LUX[x.i][6];if(u&&!payR(u))S.debt+=u;if(x.i===4||x.i===12)x.k*=1+(R()-.48)*.03;if(x.i===11&&S.day%5===0&&R()<.4){const p=rnd(60,420)*1000;gain(p);log('Ваша лошадь взяла приз: +'+P(p),'up')}}
  for(const k in S.a)if(k[0]==='b'&&S.a[k]>0)S.a[k]*=1+BANK[k.slice(2)][2]*.2/100/YEAR;
@@ -176,8 +179,8 @@ function nextDay(auto){
   if(b.debt>Math.max(1,bizVal(b)+b.debt)*.4){S.biz=S.biz.filter(q=>q!==b);S.rate=cl(S.rate-40,300,850);log('Бизнес разорился из-за долгов и закрыт: '+b.name,'bad',l);if(l===S.loc)S.big1=['Бизнес закрыт',b.name+': долги превысили допустимый предел.',69]}}
  for(const x of[...S.list]){const p={quick:.7,fair:.3,high:.09}[x.sp]*(x.k==='home'?.45:x.k==='big'?.3:x.k==='car'?.75:1)*(1+S.sk.trade*.05);if(R()<p)sellObj(x,round(x.ask*rnd(x.sp==='high'?96:91,100)/100))}
  for(const q of[...S.later])if(q[0]<=S.day){S.later=S.later.filter(z=>z!==q);if(q[1]>0){gain(q[1]);log('Знакомый вернул долг: +'+P(q[1]),'up')}else if(q[1]<0){const d=lose(-q[1]);if(d<-q[1]-1)S.debt+=-q[1]-d;log('Вы вернули долг: −'+P(-q[1]))}else log('Знакомый так и не вернул долг','bad')}
- for(const k in S.ppl){const p=S.ppl[k];if(p.cd>0)p.cd--;if(S.day%4===0)p.r=Math.max(5,p.r-1)}
- for(const k in S.lov){const x=S.lov[k];x.r=cl(x.r-(x.st==='wife'?.7:.9),0,100);if(x.st==='wife'&&x.r<12&&R()<.2){const f=split(k);S.big1=['Развод',LOVE[k][0]+' ушла: вы почти не проводили время вместе. Раздел обошёлся в '+P(f)+'.',332]}else if(x.st==='date'&&x.r<3){delete S.lov[k];log(LOVE[k][0]+' больше не отвечает на звонки','bad')}}
+ for(const k in S.ppl){const p=S.ppl[k];if(p.cd>0)p.cd--;friendDay(k,p)}
+ for(const k in S.lov){const x=S.lov[k];loveDay(x);if(x.safe)continue;if(x.st==='wife'&&x.r<12&&R()<.2){const f=split(k);S.big1=['Развод',LOVE[k][0]+' ушла: вы почти не проводили время вместе. Раздел обошёлся в '+P(f)+'.',332]}else if(x.st==='date'&&x.r<3){delete S.lov[k];log(LOVE[k][0]+' больше не отвечает на звонки','bad')}}
  if(S.study&&S.day-S.study.last>9){log('Вас отчислили за пропуски: '+UNI[S.study.u][0],'bad');S.study=null;mood(-10)}
  if(S.job){if(S.loc!==S.job.l||S.day-S.job.last>9){if(S.day-S.job.last>9){log('Вас уволили за прогулы: '+TRACK[S.job.k][2][S.job.s][0],'bad');S.job=null}}}
  market();day2();if(S.day%MON===0){month();month2()}stockUp();S.mv=0;
@@ -213,12 +216,17 @@ function studyDay(){const s=S.study;if(!s)return'';if(S.loc!==s.l)return'Учё�
  if(s.done>=s.need){S.dip.push({u:s.u,j:s.j,m:s.m});S.study=null;mood(25);log('Диплом '+(s.m?'магистра':'бакалавра')+': '+MAJOR[s.j][0]+', '+UNI[s.u][0],'up');checkGoals();S.big1=['Выпускной','Вы получили диплом: '+MAJOR[s.j][0]+', '+(s.m?'магистр':'бакалавр')+'.',27];return''}return'Занятие '+s.done+' из '+s.need}
 function lesson(){const c=S.course;if(!c)return'';if(S.h<2)return'Нужно 2 часа';if(S.e<10)return'Нет сил';S.h-=2;S.e-=10;c.n++;const K=COURSE[c.k];xp(K[3],10);if(c.n>=K[2]){S.courses.push(c.k);S.course=null;xp(K[3],22);if(c.k==='drv')S.lic=true;mood(8);log('Курс пройден: '+K[0],'up');return'Курс пройден'}return'Занятие '+c.n+' из '+K[2]}
 // ---------- развлечения и азарт ----------
-function fun(k){
- const F=FUN[k];if(k==='cruise'&&S.h<16)return{t:'Нужен целый день'};if(S.h<F[3])return{t:'Нужно часов: '+F[3]};if(S.e+F[5]<0)return{t:'Нет сил'};if(!payR(F[2]))return{t:'Не хватает '+P(F[2]-toR(funds()))};
- const w=(S.fun[k]||-99),n=S.day-w<2?.35:S.day-w<5?.65:1;S.fun[k]=S.day;S.h-=F[3];S.e=cl(S.e+F[5],0,100);const g=Math.round(F[4]*n);mood(g);health(F[6]);if(F[7]){S.alc=cl(S.alc+F[7]*.55,0,100);if(F[7]>7&&R()<.35){S.e=cl(S.e-15,0,100);log('Похмелье: сил меньше','bad');if(R()<.5)S.big1=['Доброе утро','Голова гудит, вечер вспоминается кусками. Сил сегодня меньше.',675]}}if(k==='race')xp('drive',12);if(k==='party')S.rep+=5;
- let nw=null;if(['bar','club','conc','rest','party','sea','ski','kara','beach','fest','vip','yparty','wine','whis','jazz','roof','under','hook','theat','muse','golf','cruise','show','beachd'].includes(k)&&R()<.3){const c=Object.keys(LOVE).filter(x=>!S.lov[x]&&(!LOVE[x][2]||LOVE[x][2]===S.loc||R()<.12)&&(x!=='vika'||toR(funds())>3e6));if(c.length)nw=pick(c)}
+const funWho=w=>w&&(w[0]==='l'?S.lov[w.slice(2)]:S.ppl[w.slice(2)]),funP=(k,w)=>FUN[k][2]*(w&&w[0]==='l'?2:1);
+const funK=(k,w)=>!w?1:w[0]==='p'?1.33:LIKE[w.slice(2)].includes(FT[k])?1.9:1.5;
+const funG=(k,w)=>{const d=S.day-(S.fun[k]??-99);return Math.round(FUN[k][4]*(d<2?.35:d<5?.65:1)*funK(k,w))};
+const funNo=(k,w)=>{const F=FUN[k];return FERA[k]&&eraMax()<FERA[k]?'Нужна эпоха '+FERA[k]:S.h<(k==='cruise'?16:F[3])?'Мало времени':S.e+F[5]<0?'Нет сил':!canR(funP(k,w))?'Мало денег':''};
+function funList(w){return Object.keys(FUN).map(k=>[k,funG(k,w),funP(k,w),funNo(k,w)])}
+function fun(k,w=''){
+ const F=FUN[k];if(FERA[k]&&eraMax()<FERA[k])return{t:'Наука ещё не дошла'};if(k==='cruise'&&S.h<16)return{t:'Нужен целый день'};if(S.h<F[3])return{t:'Нужно часов: '+F[3]};if(S.e+F[5]<0)return{t:'Нет сил'};const g=funG(k,w),d=S.day-(S.fun[k]??-99);if(!payR(funP(k,w)))return{t:'Не хватает '+P(funP(k,w)-toR(funds()))};
+ S.fun[k]=S.day;S.h-=F[3];S.e=cl(S.e+F[5],0,100);mood(g);health(F[6]);const o=funWho(w);if(o){const like=w[0]==='l'&&LIKE[w.slice(2)].includes(FT[k]);o.r=cl(o.r+(o.fd===S.day?2:like?rnd(9,14):rnd(5,9)),0,100);o.fd=S.day;o.last=S.day;o.n=(o.n||0)+1}if(F[7]){S.alc=cl(S.alc+F[7]*.55,0,100);if(F[7]>7&&R()<.35){S.e=cl(S.e-15,0,100);log('Похмелье: сил меньше','bad');if(R()<.5)S.big1=['Доброе утро','Голова гудит, вечер вспоминается кусками. Сил сегодня меньше.',675]}}if(k==='race')xp('drive',12);if(k==='party')S.rep+=5;
+ let nw=null;if(!w&&['bar','club','conc','rest','party','sea','ski','kara','beach','fest','vip','yparty','wine','whis','jazz','roof','under','hook','theat','muse','golf','cruise','show','beachd'].includes(k)&&R()<.3){const c=Object.keys(LOVE).filter(x=>!S.lov[x]&&(!LOVE[x][2]||LOVE[x][2]===S.loc||R()<.12)&&(x!=='vika'||toR(funds())>3e6));if(c.length)nw=pick(c)}
  if(F[7]>9&&R()<.07){const z=lose(M$(6000));log('После вечера не досчитались '+P(z),'bad')}
- return{t:'Настроение +'+g+(n<1?', уже приедается':''),nw};
+ return{t:'Настроение +'+g+(d<5?', уже приедается':''),nw,ok:1};
 }
 const WHEEL=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26],RED=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 function bet(g,x,o){ // x в местной валюте
@@ -231,9 +239,9 @@ function bet(g,x,o){ // x в местной валюте
  if(k)earn(x*k,S.loc,0);mood(k>1?Math.min(8,2+k):-2.5);S.casino+=toR(x*k-x);return{k,v,win:x*k-x};
 }
 function horses(){const n=['Гром','Ласточка','Виски','Император','Молния','Туман'];S.hor=n.map(x=>[x,pick([2.2,3,4.5,6,9,15])]);const p=S.hor.reduce((s,h)=>s+1/h[1],0);S.hor.forEach(h=>h[1]=Math.max(1.3,+(h[1]*p*.86).toFixed(1)))}
-// ---------- цели ----------
+// ---------- достижения: приносят премию, списком не показываются ----------
 const GOALS=[['Отработать первую смену',s=>s.shifts>0,500],['Продать первую вещь с рук',s=>s.deals>0,1000],['Заплатить за жильё',s=>s.paidRent>0,1500],['Пройти любой курс',s=>s.courses.length>0,2000],['Начать карьеру',s=>!!s.job,3000],['Накопить 100 000 ₽ в одной стране',s=>toR(funds())>=1e5,3000],['Купить первую машину',s=>s.cars.length>0,5000],['Поднять настроение до 80',s=>s.m>=80,3000],['Подняться до второй должности',s=>s.job&&s.job.s>0,10000],['Получить диплом',s=>s.dip.length>0,20000],['Открыть первый бизнес',s=>s.biz.length>0,30000],['Купить своё жильё',s=>s.homes.length>0,50000],['Слетать в другую страну',s=>s.trips>0,15000],['Сыграть свадьбу',s=>wives().length>0,40000],['10 миллионов ₽ в одной стране',s=>worth()>=1e7,100000],['Недвижимость в 3 странах',s=>new Set(s.homes.map(h=>HOME[h.t][1])).size>=3,500000],['Своя авиация или яхта',s=>s.big.length>0,1e6],['Возглавить компанию без своего бизнеса',s=>s.job&&s.job.s===4,2e6],['Капитал 1 миллиард ₽',s=>total()>=1e9,5e6],['Выкупить компанию целиком',s=>Object.keys(s.won).length>0,1e8]];
-function checkGoals(){GOALS.forEach((g,i)=>{if(!S.goals.includes(i)&&g[1](S)){S.goals.push(i);gain(g[2]);log('Цель выполнена: '+g[0]+'. Награда '+P(g[2]),'up')}})}
+function checkGoals(){GOALS.forEach((g,i)=>{if(!S.goals.includes(i)&&g[1](S)){S.goals.push(i);gain(g[2]);log('Достижение: '+g[0]+'. Премия '+P(g[2]),'up')}})}
 // ---------- события: тип, фото, текст, варианты, условие ----------
 const EV=[
 ['work',34,'Клиент просит довезти груз мимо кассы и предлагает наличные.',[['Согласиться',s=>{const z=M$(2500);return R()<.65?(gain(z),'Деньги в кармане: '+P(z)):(lose(z*1.3),s.rep-=2,'Начальник узнал. Штраф '+P(z*1.3))}],['Отказаться',s=>(s.rep+=1,'Репутация выросла')]]],
@@ -246,7 +254,7 @@ const EV=[
 ['day',46,'Знакомый просит в долг до зарплаты.',[['Одолжить',s=>{const z=M$(5000);if(!payR(z))return'Самим не хватает';s.later.push([s.day+rnd(4,9),R()<.6?z*1.08:0]);return'Он обещал вернуть через неделю'}],['Отказать',s=>'Он всё понял']]],
 ['day',228,'В городе праздник: музыка, еда и новые лица.',[['Сходить на 2 часа',s=>(s.h=Math.max(0,s.h-2),mood(9),s.rep+=1,'Отличный вечер и новые знакомства')],['Остаться дома',s=>'Тоже отдых']]],
 ['day',66,'Вас подрезали, машина разбита. Второй водитель нервничает.',[['Вызвать полицию',s=>{const c=carsIn(s.loc)[0];c.body=Math.max(8,c.body-45);s.h=Math.max(0,s.h-4);const z=round(carVal(c)*.1);gain(z);return'Потеряли полдня, страховая выплатила '+P(z)}],['Разобраться на месте',s=>{const c=carsIn(s.loc)[0];c.body=Math.max(8,c.body-45);c.susp=Math.max(8,c.susp-20);return R()<.4?(gain(M$(9000)),'Он заплатил на месте и уехал'):'Он пообещал перевести деньги и пропал'}]],s=>carsIn(s.loc).length>0],
-['day',67,'Прорвало трубу: в вашем жилье потоп.',[['Аварийная бригада',s=>{const h=s.homes.find(h=>HOME[h.t][1]===s.loc),z=round(toR(homeVal(h))*.006);h.c=Math.max(20,h.c-6);lose(z);return'Быстро остановили. Счёт: '+P(z)}],['Справиться самому',s=>{const h=s.homes.find(h=>HOME[h.t][1]===s.loc);h.c=Math.max(15,h.c-24);s.e-=20;return'Вода ушла, но ремонт испорчен'}]],s=>s.homes.some(h=>HOME[h.t][1]===s.loc)],
+['day',67,'Прорвало трубу: в вашем жилье потоп.',[['Аварийная бригада',s=>{const h=s.homes.find(h=>HOME[h.t][1]===s.loc&&!h.let),z=round(toR(homeVal(h))*.006);h.c=Math.max(20,h.c-6);lose(z);return'Быстро остановили. Счёт: '+P(z)}],['Справиться самому',s=>{const h=s.homes.find(h=>HOME[h.t][1]===s.loc&&!h.let);h.c=Math.max(15,h.c-24);s.e-=20;return'Вода ушла, но ремонт испорчен'}]],s=>s.homes.some(h=>HOME[h.t][1]===s.loc&&!h.let)],
 ['day',68,'Вас обокрали: дверь взломана, вещи на полу.',[['Подать заявление',s=>{if(!bad(1))return'Охрана задержала воров у двери';const z=lose(toR(cash())*.7),x=s.lux.length&&R()<.5?s.lux.splice(rnd(0,s.lux.length-1),1)[0]:null;s.h=Math.max(0,s.h-3);mood(-14);if(R()<.25){gain(z*.6);return'Часть наличных вернули'}return'Пропали наличные: '+P(z)+(x?' и '+LUX[x.i][0].toLowerCase():'')}]],s=>toR(cash())>40000||s.lux.length>1],
 ['day',649,'Налоговая нашла ошибку в декларации за прошлый год.',[['Заплатить сразу',s=>{const z=toR(funds())*.03;lose(z);return'Вопрос закрыт. Штраф '+P(z)}],['Спорить',s=>{const z=toR(funds())*.07;if(R()<.35+(major('law')||(perk('law')||hasS('lawy'))?.35:0))return'Вы доказали свою правоту';lose(z);mood(-8);return'Суд на их стороне: −'+P(z)}]],s=>toR(funds())>400000],
 ['day',65,'Кассир предлагает лотерейный билет на сдачу.',[['Купить',s=>{if(!payR(500))return'Мелочи нет';if(R()<.004){gain(5e6);return'Невероятно: выигрыш '+P(5e6)}return R()<.15?(gain(900),'Выигрыш '+P(900)):'Без выигрыша'}],['Не надо',s=>'Мелочь осталась при вас']]],
